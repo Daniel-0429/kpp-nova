@@ -1,0 +1,86 @@
+{
+  "schema": "kpp.covers/1",
+  "note": "uuid is p_uuid from cc.db Entries; hue/gray_level/motif are derived from sha256(title). Device-side S2' script renders each entry to /mnt/us/kpp/covers/<uuid>.png (8-level-gray e-ink version); GetCards points imageSrc at file:///mnt/us/kpp/covers/<uuid>.png.",
+  "covers": [
+    {
+      "uuid": "ku-guide-17",
+      "title": "Kindle User's Guide, 17th Edition",
+      "author": "Amazon",
+      "hue": 210,
+      "gray_level": 6,
+      "motif": "diagonal"
+    },
+    {
+      "uuid": "renzhi-tianxing",
+      "title": "认知天性 (彼得·C·布朗 亨利·L·罗迪格三世 马克·A·麦克丹尼尔 著)",
+      "author": "彼得·C·布朗",
+      "hue": 300,
+      "gray_level": 7,
+      "motif": "diagonal"
+    },
+    {
+      "uuid": "mmexport-1795246831971",
+      "title": "mmexport1795246831971",
+      "author": "Unknown",
+      "hue": 162,
+      "gray_level": 5,
+      "motif": "circle"
+    },
+    {
+      "uuid": "oxford-dict",
+      "title": "Oxford Dictionary of English",
+      "author": "Oxford",
+      "hue": 268,
+      "gray_level": 5,
+      "motif": "bands"
+    },
+    {
+      "uuid": "sample-5",
+      "title": "The Design of Everyday Things",
+      "author": "Donald A. Norman",
+      "hue": 268,
+      "gray_level": 2,
+      "motif": "bands"
+    },
+    {
+      "uuid": "sample-6",
+      "title": "三体",
+      "author": "刘慈欣",
+      "hue": 95,
+      "gray_level": 4,
+      "motif": "diagonal"
+    },
+    {
+      "uuid": "sample-7",
+      "title": "Thinking, Fast and Slow",
+      "author": "Daniel Kahneman",
+      "hue": 192,
+      "gray_level": 0,
+      "motif": "bands"
+    },
+    {
+      "uuid": "sample-8",
+      "title": "A Brief History of Time",
+      "author": "Stephen Hawking",
+      "hue": 130,
+      "gray_level": 7,
+      "motif": "arc"
+    },
+    {
+      "uuid": "sample-9",
+      "title": "人类简史：从动物到上帝",
+      "author": "尤瓦尔·赫拉利",
+      "hue": 335,
+      "gray_level": 6,
+      "motif": "diagonal"
+    },
+    {
+      "uuid": "sample-10",
+      "title": "Zen and the Art of Motorcycle Maintenance",
+      "author": "Robert M. Pirsig",
+      "hue": 268,
+      "gray_level": 1,
+      "motif": "diagonal"
+    }
+  ]
+}

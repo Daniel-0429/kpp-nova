@@ -1,0 +1,77 @@
+# ---- huge / third-party content (never commit) ----
+extract/
+firmware/
+redeploy/kpp/app/
+redeploy/ssh_kit/dropbear
+redeploy/ssh_kit/dropbearkey
+extract_libkindleipc.so
+
+# ---- secrets ----
+keys/
+ssh_kit/host_ed25519
+ssh_kit/host_ed25519.pub
+
+# ---- device dumps / logs ----
+*.log
+reports/kpp_run.log
+reports/kpp_js_launcher.log
+reports/demoapp.log
+reports/*.core
+
+# ---- build byproducts ----
+*.o
+*.d
+tmp/
+__pycache__/
+
+# ---- NOTE: patches/*.hbc are Amazon bytecode derivatives.
+#      Kept for LOCAL backup only. Remove before publishing this repo.
+
+# ---- Amazon binary copies (never publish) ----
+tools/KPPMainAppV1_*
+tools/KPPMainAppV1
+extract/pw3_5.13.7/
+firmware/
+patches/*.hbc*
+tools/KindleTool/
+
+# ---- worktmp contains extracted Amazon jars/binaries (never publish) ----
+worktmp/
+
+# ---- compiled ARM binaries are build artifacts; rebuild from tools/*.c ----
+tools/*.so
+tools/xtap
+tools/xhotspots
+tools/xexitbtn
+tools/xmap
+tools/xmap2
+tools/xmap3
+tools/xmapshow
+tools/xraise
+tools/xredraw
+tools/xunmap
+tools/xsend
+tools/xshapeclip
+tools/xhello
+tools/sendevt
+tools/evdump
+tools/touchd
+tools/k7touchd
+tools/kppchevron
+tools/libinitprobe*.so
+tools/libgtkcompat.so
+tools/rnshim*.so
+tools/KPPMainAppV1_*
+tools/xlib/
+tools/KindleTool/KindleTool/Release/
+tools/__pycache__/
+redeploy/kpp/app/
+redeploy/ssh_kit/dropbear
+redeploy/ssh_kit/dropbearkey
+ssh_kit/host_ed25519
+ssh_kit/host_ed25519.pub
+patches/*.hbc*
+redeploy/
+ssh_kit/
+patches/
+tools/include/X11/
