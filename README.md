@@ -9,6 +9,10 @@ reader toolbar, status bar) on a **Kindle 7** (7th generation, 2014, board
 `wario`) running firmware **5.12.2.2** — jailbroken.  One tap, forty seconds,
 no flashing.
 
+**In short: a new system UI for your old Kindle.**  (关键词：old Kindle /
+旧 Kindle、Kindle 7 新界面、Kindle 5.12 升级到 5.16、免刷机改界面、
+no flashing, reversible UI mod.)
+
 ## Why this is cool
 
 - 🆕 **New UI on old hardware** — the modern 5.16 Amazon interface (rounded
