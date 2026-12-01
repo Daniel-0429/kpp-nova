@@ -2,17 +2,18 @@
 
 [简体中文说明](README.zh-CN.md)
 
-**The 5.16 Kindle UI, reborn on your old Kindle — no flashing, fully reversible.**
+**The 5.16 Kindle UI, reborn on your Kindle 7 — no flashing, fully reversible.**
 
 KPP Nova runs the modern **5.16 KPP interface** (home screen, library grid,
-reader toolbar, status bar) on a **Kindle Paperwhite 3 / Kindle 7** running
-firmware **5.12.2.2** — jailbroken.  One tap, forty seconds, no flashing.
+reader toolbar, status bar) on a **Kindle 7** (7th generation, 2014, board
+`wario`) running firmware **5.12.2.2** — jailbroken.  One tap, forty seconds,
+no flashing.
 
 ## Why this is cool
 
 - 🆕 **New UI on old hardware** — the modern 5.16 Amazon interface (rounded
   cards, book covers, status bar with WiFi/battery, new reader toolbar)
-  running on a 2015 e-reader.
+  running on a 2014 e-reader.
 - 🔒 **No flashing, no bricks** — nothing is written to system partitions.
   Everything is bind mounts: reboot once and the stock firmware is back,
   byte for byte.
@@ -46,21 +47,145 @@ firmware **5.12.2.2** — jailbroken.  One tap, forty seconds, no flashing.
 |---|---|
 | ![aa](docs/screenshots/fast_final.png) | ![settings](docs/screenshots/settings_final.png) |
 
+## Install
 
-## Install (short version)
+Three stages.  Stage 1 and 2 are one-time; stage 3 is what you do every day.
 
-1. Jailbreak the Kindle (see kindlemodding wiki), enable SSH (`SSH On`).
-2. On a device running 5.16.2.1.1 (or the same device after a temporary
-   update), run `device/kpp_extract.sh` — it copies the 5.16 `/app` tree and
-   `appmgrd`+`libappmgr` into `/mnt/us/kpp/`.  Copy those two folders to the
-   5.12 device's `/mnt/us/kpp/`.
-3. Copy `device/` scripts into `/mnt/us/kpp/`, `tools/` binaries into
-   `/mnt/us/kpp/` (built with `zig cc -target arm-linux-gnueabi.2.20`, see
-   `tools/Makefile`).
-4. Tap **Start KPP Nova** in the library.  Done.
+| Stage | What | Time |
+|---|---|---|
+| 1 | Get the 5.16 files (recommended: a virtual machine, not a real device) | ~10 min |
+| 2 | Copy files + scripts onto the Kindle 7 | ~5 min |
+| 3 | Tap **Start KPP Nova** | 40 s |
 
-`Start_KPPNova.sh` (alias of the engine script `Start_ReactUI.sh`) sub-commands:
-(tap) start · `extract` · `stop` · `status`.
+### What you need
+
+- A **jailbroken Kindle 7** on firmware **5.12.2.2**, with SSH enabled.
+  (See the kindlemodding wiki; on this project's device, `SSH_On.sh` turns
+  SSH on.)
+- A computer with `git`, `python3.10+`, a C compiler and `zig` (for the ARM
+  tools) — or an AI agent that can install them (see below).
+- A source of **5.16.2.1.1** files.  Pick one:
+  - **Recommended: the [eink-emulator](https://github.com/katadelos/eink-emulator)**
+    virtual machine.  It runs real 5.16 firmware in QEMU, so you never touch
+    your Kindle to get the files.  The Kindle 7 and Paperwhite 3 share the
+    i.MX6 `wario` platform, so the extracted binaries run on your Kindle 7.
+  - Or a real Kindle temporarily updated to 5.16.2.1.1 (yours or a
+    friend's) — run the same extraction script there.
+
+### Stage 1 — get the 5.16 files (once)
+
+With the emulator (no 5.16 device needed):
+
+```sh
+git clone https://github.com/katadelos/eink-emulator
+cd eink-emulator
+./eink create kpp516 --model kindle-paperwhite-3 --profile production \
+    --firmware 5.16.2.1.1      # downloads the firmware and builds QEMU
+./eink run kpp516              # boots the VM; SSH is on port 2222
+```
+
+Then, from another terminal, put the extraction script in the VM and run it:
+
+```sh
+ssh -i build/ssh/id_ed25519 -p 2222 root@127.0.0.1
+# inside the VM:
+sh kpp_extract.sh              # writes /mnt/us/kpp/app16 + /mnt/us/kpp/appmgr516
+exit
+# back on the host: pull the two folders out
+scp -r -i build/ssh/id_ed25519 -P 2222 \
+    root@127.0.0.1:/mnt/us/kpp/app16      ./app16
+scp -r -i build/ssh/id_ed25519 -P 2222 \
+    root@127.0.0.1:/mnt/us/kpp/appmgr516  ./appmgr516
+```
+
+You now have `app16/` (the whole 5.16 `/app` tree) and `appmgr516/`
+(`appmgrd` + `libappmgr`, the 5.16 window manager).
+
+> Using a real 5.16 Kindle instead?  Copy `device/kpp_extract.sh` to it,
+> run `sh kpp_extract.sh`, then USB-copy the two folders off.
+
+### Stage 2 — deploy to the Kindle 7 (once)
+
+```sh
+# 1. the 5.16 runtime
+scp -r app16 appmgr516      root@<kindle>:/mnt/us/kpp/
+
+# 2. build the ARM helper tools (zig target: arm, glibc 2.20)
+cd tools && make            # produces lipcfake.so, xhotspots, xmap, ...
+
+# 3. scripts + tools
+scp device/*.sh tools/*.so tools/x* tools/sendevt \
+     root@<kindle>:/mnt/us/kpp/
+#    (keep the built binaries in /mnt/us/kpp/, same folder as the scripts)
+
+# 4. the card you tap in the library
+scp device/Start_KPPNova.sh  root@<kindle>:/mnt/us/documents/
+```
+
+If anything is missing, `Start_KPPNova.sh status` tells you what.
+
+### Stage 3 — launch
+
+Tap **Start KPP Nova** in the library, or over SSH:
+
+```sh
+sh /mnt/us/kpp/Start_KPPNova.sh
+```
+
+Wait ~40 seconds; the home screen switches to the 5.16 UI.  Sub-commands:
+
+| Command | Effect |
+|---|---|
+| (tap / no args) | start everything |
+| `extract` | build `app16`/`appmgr516` from *this* device (only if it runs 5.16) |
+| `stop` | stop V2 / Juno / watchers and unmount |
+| `status` | show what is running |
+
+**Rebooting loses every mount** — that's the safety net.  Tap the card again
+and everything comes back.
+
+## Let your AI agent do stages 1–2
+
+If you have an AI coding agent (Claude Code, OpenCode, Codex, …), paste this
+prompt — it will build the toolchain, spin up the VM, extract the files and
+deploy them:
+
+```text
+Deploy KPP Nova on my Kindle 7.
+
+Repo: https://github.com/Daniel-0429/kpp-nova
+Device: Kindle 7 (7th gen, wario), firmware 5.12.2.2, jailbroken,
+        SSH enabled — root@<KINDLE_IP> (credentials below).
+
+Hard rules:
+- NEVER write to any system partition. Everything goes under /mnt/us/kpp/
+  and is mounted with bind mounts only.
+- NEVER redistribute Amazon firmware files; extract them locally and keep
+  them out of any repo/commit.
+- If something fails, stop and ask me instead of improvising.
+
+Steps:
+1. Clone the repo. Install host deps: git, python3.10+, make, a C compiler,
+   zig, e2fsprogs, openssh-client, zstd, KindleTool.
+2. Create the 5.16 source VM with
+   https://github.com/katadelos/eink-emulator:
+     git clone https://github.com/katadelos/eink-emulator && cd eink-emulator
+     ./eink create kpp516 --model kindle-paperwhite-3 --profile production \
+         --firmware 5.16.2.1.1
+     ./eink run kpp516
+   SSH: ssh -i build/ssh/id_ed25519 -p 2222 root@127.0.0.1
+3. Copy device/kpp_extract.sh into the VM, run it there, then scp out
+   /mnt/us/kpp/app16 and /mnt/us/kpp/appmgr516.
+4. Build the ARM tools: cd tools && make
+5. scp device/*.sh, the built tools, app16/ and appmgr516/ into
+   <KINDLE>:/mnt/us/kpp/, and device/Start_KPPNova.sh into
+   <KINDLE>:/mnt/us/documents/.
+6. Run sh /mnt/us/kpp/Start_KPPNova.sh on the Kindle, wait 40 s, then verify:
+   `status` output, and a screenshot / `lipc-get-prop com.lab126.appmgrd
+   activeApp` showing com.lab126.KPPMainApp.
+7. Report what worked, what didn't, and the exact recovery command
+   (sh /mnt/us/kpp/Start_KPPNova.sh stop, or a reboot).
+```
 
 ## How it works
 
@@ -73,7 +198,6 @@ firmware **5.12.2.2** — jailbroken.  One tap, forty seconds, no flashing.
   reader's own toolbar at fixed coordinates.
 - `juno monitor`: checks the status bar every 60 s (only while KPP is
   foreground) and auto-restarts Juno+V2 when the bar hangs (lost geometry).
-
 
 ## Stability
 
@@ -110,11 +234,20 @@ see `STATE.md` and `reports/` in the project repo.
 ## Legal
 
 No Amazon firmware content is shipped in this repository.  The extraction
-script pulls Amazon's own files from the user's own device for their own use.
-Do not redistribute the extracted trees.  See `reports/OPEN_SOURCE_NOTES.md`.
+script pulls Amazon's own files from your own device (or your own VM) for
+your own use.  Do not redistribute the extracted trees.  See
+`reports/OPEN_SOURCE_NOTES.md`.
 
 ## License
 
 MIT — see [`LICENSE`](LICENSE).  The scripts and tools are yours to use,
 modify and share.  Amazon firmware files are **not** part of this project
 and remain Amazon's property; extract them from your own device.
+
+## Credits
+
+- [eink-emulator](https://github.com/katadelos/eink-emulator) — QEMU-based
+  Kindle firmware emulator; makes getting the 5.16 files painless
+- KOReader community (e-ink refresh research)
+- kindlemodding wiki (jailbreak & development docs)
+- [KindleTool](https://github.com/NiLuJe/KindleTool) (firmware unpacking)
