@@ -1,0 +1,5 @@
+# 每行放一个你自己的公钥（ssh-keygen -t ed25519 生成的 .pub 内容）。
+# 使用：把本文件复制为 authorized_keys，然后把公钥追加进去：
+#   cp authorized_keys.example authorized_keys
+#   cat ~/.ssh/kindle7.pub >> authorized_keys
+# 不要放私钥，不要放空文件（空文件 = 谁都连不上）。

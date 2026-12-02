@@ -45,7 +45,7 @@ no flashing, reversible UI mod.)
 
 | Home | Reader with 5.16 toolbar |
 |---|---|
-| ![home](docs/screenshots/home_final_clean.png) | ![reader](docs/screenshots/reader_inputonly.png) |
+| ![home](docs/screenshots/home.png) | ![reader](docs/screenshots/reader_inputonly.png) |
 
 | Reader TOC / Aa row | Settings |
 |---|---|
@@ -57,15 +57,17 @@ Three stages.  Stage 1 and 2 are one-time; stage 3 is what you do every day.
 
 | Stage | What | Time |
 |---|---|---|
+| 0 | Turn SSH on with our bundled kit (no packages to install) | ~3 min |
 | 1 | Get the 5.16 files (recommended: a virtual machine, not a real device) | ~10 min |
 | 2 | Copy files + scripts onto the Kindle 7 | ~5 min |
 | 3 | Tap **Start KPP Nova** | 40 s |
 
 ### What you need
 
-- A **jailbroken Kindle 7** on firmware **5.12.2.2**, with SSH enabled.
-  (See the kindlemodding wiki; on this project's device, `SSH_On.sh` turns
-  SSH on.)
+- A **jailbroken Kindle 7** on firmware **5.12.2.2**.
+  SSH is *not* a prerequisite: the Kindle 7 has no KUAL / MRPI / USBNetwork,
+  and installing third-party packages on it is a pain — so this repo ships
+  its own SSH kit (`ssh_kit/`, a static dropbear).  See **Stage 0**.
 - A computer with `git`, `python3.10+`, a C compiler and `zig` (for the ARM
   tools) — or an AI agent that can install them (see below).
 - A source of **5.16.2.1.1** files.  Pick one:
@@ -75,6 +77,40 @@ Three stages.  Stage 1 and 2 are one-time; stage 3 is what you do every day.
     i.MX6 `wario` platform, so the extracted binaries run on your Kindle 7.
   - Or a real Kindle temporarily updated to 5.16.2.1.1 (yours or a
     friend's) — run the same extraction script there.
+
+### Stage 0 — turn SSH on (once, no packages)
+
+The Kindle 7 can't easily take KUAL, MRPI or USBNetwork, so we ship our own
+minimal server in [`ssh_kit/`](ssh_kit/): a **static dropbear** (571 KB,
+key-only auth, port 22 over Wi-Fi) that lives entirely on `/mnt/us` and is
+started by tapping a card in the library.  Nothing touches the rootfs.
+
+```sh
+# 1. plug the Kindle in over USB — it mounts like a normal USB drive
+cp -r ssh_kit /media/Kindle/                 # -> /mnt/us/ssh_kit/
+
+# 2. put the On/Off cards into the library (scriptlets live in documents/)
+cp ssh_kit/K7_SSH_On.sh ssh_kit/K7_SSH_Off.sh /media/Kindle/documents/
+
+# 3. make YOUR key — the kit deliberately ships only a template
+ssh-keygen -t ed25519 -f ~/.ssh/kindle7
+cp ssh_kit/authorized_keys.example /media/Kindle/ssh_kit/authorized_keys
+cat ~/.ssh/kindle7.pub >> /media/Kindle/ssh_kit/authorized_keys
+```
+
+(The mount point differs by OS: `/media/Kindle` on Linux,
+`/Volumes/Kindle` on macOS, `E:\` on Windows.)
+
+4. Eject the Kindle cleanly, connect it to Wi-Fi, open the library and tap
+   **K7 SSH On**.  The card (or `device/SSH_On.sh`) prints the IP on screen.
+5. Connect from the computer:
+
+   ```sh
+   ssh -i ~/.ssh/kindle7 root@<kindle-ip>
+   ```
+
+Status and logs: `/mnt/us/ssh_kit/status.txt`, `dropbear.log`.
+Troubleshooting: [`ssh_kit/README.md`](ssh_kit/README.md).
 
 ### Stage 1 — get the 5.16 files (once)
 
@@ -110,20 +146,22 @@ You now have `app16/` (the whole 5.16 `/app` tree) and `appmgr516/`
 
 ### Stage 2 — deploy to the Kindle 7 (once)
 
+(SSH from Stage 0 must be up.)
+
 ```sh
 # 1. the 5.16 runtime
-scp -r app16 appmgr516      root@<kindle>:/mnt/us/kpp/
+scp -r app16 appmgr516      root@<kindle-ip>:/mnt/us/kpp/
 
 # 2. build the ARM helper tools (zig target: arm, glibc 2.20)
 cd tools && make            # produces lipcfake.so, xhotspots, xmap, ...
 
 # 3. scripts + tools
 scp device/*.sh tools/*.so tools/x* tools/sendevt \
-     root@<kindle>:/mnt/us/kpp/
+     root@<kindle-ip>:/mnt/us/kpp/
 #    (keep the built binaries in /mnt/us/kpp/, same folder as the scripts)
 
 # 4. the card you tap in the library
-scp device/Start_KPPNova.sh  root@<kindle>:/mnt/us/documents/
+scp device/Start_KPPNova.sh  root@<kindle-ip>:/mnt/us/documents/
 ```
 
 If anything is missing, `Start_KPPNova.sh status` tells you what.
@@ -158,8 +196,8 @@ deploy them:
 Deploy KPP Nova on my Kindle 7.
 
 Repo: https://github.com/Daniel-0429/kpp-nova
-Device: Kindle 7 (7th gen, wario), firmware 5.12.2.2, jailbroken,
-        SSH enabled — root@<KINDLE_IP> (credentials below).
+Device: Kindle 7 (7th gen, wario), firmware 5.12.2.2, jailbroken.
+        SSH comes from this repo's ssh_kit (see step 0), not from KUAL.
 
 Hard rules:
 - NEVER write to any system partition. Everything goes under /mnt/us/kpp/
@@ -169,6 +207,11 @@ Hard rules:
 - If something fails, stop and ask me instead of improvising.
 
 Steps:
+0. Give me SSH: the Kindle 7 has no KUAL/MRPI/USBNetwork, so copy the
+   bundled `ssh_kit/` to the device over USB, generate an ed25519 key on my
+   computer, write the public key into `ssh_kit/authorized_keys`, put the two
+   scriptlets in `documents/`, have the user tap "K7 SSH On", then connect
+   with `ssh -i <key> root@<ip>`.
 1. Clone the repo. Install host deps: git, python3.10+, make, a C compiler,
    zig, e2fsprogs, openssh-client, zstd, KindleTool.
 2. Create the 5.16 source VM with
@@ -250,6 +293,8 @@ and remain Amazon's property; extract them from your own device.
 
 ## Credits
 
+- Dropbear SSH — the static server in [`ssh_kit/`](ssh_kit/) (see
+  [`ssh_kit/DROPBEAR_NOTICE.md`](ssh_kit/DROPBEAR_NOTICE.md))
 - [eink-emulator](https://github.com/katadelos/eink-emulator) — QEMU-based
   Kindle firmware emulator; makes getting the 5.16 files painless
 - KOReader community (e-ink refresh research)

@@ -68,10 +68,15 @@ tools/__pycache__/
 redeploy/kpp/app/
 redeploy/ssh_kit/dropbear
 redeploy/ssh_kit/dropbearkey
-ssh_kit/host_ed25519
-ssh_kit/host_ed25519.pub
 patches/*.hbc*
 redeploy/
-ssh_kit/
 patches/
 tools/include/X11/
+
+# ---- ssh_kit ships the static dropbear kit; never ship runtime or keys ----
+ssh_kit/authorized_keys
+ssh_kit/host_ed25519
+ssh_kit/host_ed25519.pub
+ssh_kit/status.txt
+ssh_kit/dropbear.log
+ssh_kit/dropbear.pid

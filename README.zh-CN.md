@@ -41,7 +41,7 @@ old Kindle、Kindle 7 新界面、Kindle 5.12 装 5.16、免刷机改界面、
 
 | 主页 | 阅读器 + 5.16 顶栏 |
 |---|---|
-| ![home](docs/screenshots/home_final_clean.png) | ![reader](docs/screenshots/reader_inputonly.png) |
+| ![home](docs/screenshots/home.png) | ![reader](docs/screenshots/reader_inputonly.png) |
 
 | 目录 / Aa 行 | 设置页 |
 |---|---|
@@ -53,14 +53,16 @@ old Kindle、Kindle 7 新界面、Kindle 5.12 装 5.16、免刷机改界面、
 
 | 阶段 | 做什么 | 耗时 |
 |---|---|---|
+| 0 | 用仓库自带套件把 SSH 打开（不用装任何第三方包） | ~3 分钟 |
 | 1 | 拿到 5.16 界面文件（推荐用虚拟机，不用动真机） | ~10 分钟 |
 | 2 | 把文件和脚本拷到 Kindle 7 | ~5 分钟 |
 | 3 | 点 **Start KPP Nova** | 40 秒 |
 
 ### 准备
 
-- 一台 **Kindle 7**，固件 **5.12.2.2**，已越狱并开启 SSH
-  （见 kindlemodding wiki；本项目设备上用 `SSH_On.sh` 一键开 SSH）。
+- 一台 **Kindle 7**，固件 **5.12.2.2**，已越狱。
+  **不需要预先装好 SSH**：这台机器没有 KUAL / MRPI / USBNetwork，装第三方
+  包很不方便——所以仓库自带 `ssh_kit/`（静态 dropbear 套件），见**第 0 阶段**。
 - 电脑上有 `git`、`python3.10+`、C 编译器和 `zig`（编译 ARM 工具）——
   或者交给 AI Agent 去装（见下文）。
 - 一份 **5.16.2.1.1** 的界面文件来源，二选一：
@@ -68,6 +70,40 @@ old Kindle、Kindle 7 新界面、Kindle 5.12 装 5.16、免刷机改界面、
     虚拟机** —— 在 QEMU 里跑真实 5.16 固件，提取文件全程不碰你的 Kindle。
     Kindle 7 与 Paperwhite 3 同为 i.MX6 `wario` 平台，二进制直接通用。
   - 或者一台临时升到 5.16.2.1.1 的真机（自己的或借的），跑同一个提取脚本。
+
+### 第 0 阶段：打开 SSH（一次，零第三方包）
+
+Kindle 7 装 KUAL / MRPI / USBNetwork 都很麻烦，所以仓库自带了一套最小
+服务端 [`ssh_kit/`](ssh_kit/)：**静态 dropbear**（571 KB，只认公钥，
+Wi-Fi 上的 22 端口），文件全部放 `/mnt/us`，靠书库里的卡片启停，
+**完全不碰 rootfs**。
+
+```sh
+# 1. Kindle 用 USB 连电脑（就是个普通 U 盘）
+cp -r ssh_kit /media/Kindle/                 # -> /mnt/us/ssh_kit/
+
+# 2. 把开/关两张卡片放进书库（scriptlet 必须在 documents/）
+cp ssh_kit/K7_SSH_On.sh ssh_kit/K7_SSH_Off.sh /media/Kindle/documents/
+
+# 3. 生成你自己的密钥（套件里只有模板，不含任何私钥）
+ssh-keygen -t ed25519 -f ~/.ssh/kindle7
+cp ssh_kit/authorized_keys.example /media/Kindle/ssh_kit/authorized_keys
+cat ~/.ssh/kindle7.pub >> /media/Kindle/ssh_kit/authorized_keys
+```
+
+（挂载点按系统不同：Linux 是 `/media/Kindle`，macOS 是
+`/Volumes/Kindle`，Windows 是 `E:\`。）
+
+4. 安全弹出 Kindle，确认连上 Wi-Fi，在书库里点 **K7 SSH On**
+   （仓库里的 `device/SSH_On.sh` 卡片会直接在屏幕上打出 IP）。
+5. 电脑上连接：
+
+   ```sh
+   ssh -i ~/.ssh/kindle7 root@<kindle-ip>
+   ```
+
+状态与日志：`/mnt/us/ssh_kit/status.txt`、`dropbear.log`；
+排错见 [`ssh_kit/README.md`](ssh_kit/README.md)。
 
 ### 第 1 阶段：拿到 5.16 界面文件（一次）
 
@@ -103,20 +139,22 @@ scp -r -i build/ssh/id_ed25519 -P 2222 \
 
 ### 第 2 阶段：部署到 Kindle 7（一次）
 
+（第 0 阶段的 SSH 必须已经通。）
+
 ```sh
 # 1. 5.16 运行时
-scp -r app16 appmgr516      root@<kindle>:/mnt/us/kpp/
+scp -r app16 appmgr516      root@<kindle-ip>:/mnt/us/kpp/
 
 # 2. 编译 ARM 小工具（zig 目标：arm、glibc 2.20）
 cd tools && make            # 产出 lipcfake.so、xhotspots、xmap 等
 
 # 3. 脚本 + 工具
 scp device/*.sh tools/*.so tools/x* tools/sendevt \
-     root@<kindle>:/mnt/us/kpp/
+     root@<kindle-ip>:/mnt/us/kpp/
 #    （编译好的二进制和脚本放同一个 /mnt/us/kpp/ 目录）
 
 # 4. 书库里要点的那张卡片
-scp device/Start_KPPNova.sh  root@<kindle>:/mnt/us/documents/
+scp device/Start_KPPNova.sh  root@<kindle-ip>:/mnt/us/documents/
 ```
 
 少了什么文件，`Start_KPPNova.sh status` 会直接告诉你。
@@ -149,8 +187,8 @@ sh /mnt/us/kpp/Start_KPPNova.sh
 帮我把 KPP Nova 部署到我的 Kindle 7 上。
 
 仓库：https://github.com/Daniel-0429/kpp-nova
-设备：Kindle 7（第 7 代，wario），固件 5.12.2.2，已越狱，SSH 已开
-      —— root@<KINDLE_IP>（登录凭据见下）。
+设备：Kindle 7（第 7 代，wario），固件 5.12.2.2，已越狱。
+      SSH 由本仓库的 ssh_kit 提供（见步骤 0），不依赖 KUAL。
 
 硬性要求：
 - 绝不写入任何系统分区。所有文件放 /mnt/us/kpp/，只用 bind mount。
@@ -158,6 +196,11 @@ sh /mnt/us/kpp/Start_KPPNova.sh
 - 任何一步失败就停下来问我，不要自作主张乱试。
 
 步骤：
+0. 先给我 SSH：Kindle 7 没有 KUAL/MRPI/USBNetwork，所以把仓库里的
+   `ssh_kit/` 用 USB 拷到设备上，在电脑上生成 ed25519 密钥、把公钥写进
+   `ssh_kit/authorized_keys`、把两个 scriptlet 放进 `documents/`，
+   让我点一下书库里的 "K7 SSH On"，然后用
+   `ssh -i <key> root@<ip>` 连上。
 1. clone 本仓库，安装宿主依赖：git、python3.10+、make、C 编译器、
    zig、e2fsprogs、openssh-client、zstd、KindleTool。
 2. 用 https://github.com/katadelos/eink-emulator 建 5.16 虚拟机：
@@ -230,6 +273,8 @@ Amazon 固件文件**不属于**本项目，版权归 Amazon；请从自己的�
 
 ## 致谢
 
+- Dropbear SSH —— `ssh_kit/` 里那个静态服务端（版权说明见
+  [`ssh_kit/DROPBEAR_NOTICE.md`](ssh_kit/DROPBEAR_NOTICE.md)）
 - [eink-emulator](https://github.com/katadelos/eink-emulator) —— 基于
   QEMU 的 Kindle 固件虚拟机，让"拿到 5.16 文件"这一步毫无门槛
 - KOReader 社区（eink 刷新接口研究）
